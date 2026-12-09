@@ -1,10 +1,12 @@
-
 pipeline {
     agent any
 
     environment {
         IMAGE_NAME = "selenium-test"
         CONTAINER_NAME = "selenium-test-container"
+        REPORTS_DIR = "reports"
+        // Update this to your QA team recipient email address(es), comma-separated
+        QA_EMAIL = "iqballatif4444@gmail.com"
     }
 
     stages {
@@ -26,10 +28,48 @@ pipeline {
         stage('Run Selenium Tests') {
             steps {
                 dir('Selenium-project-docker') {
-                    sh '''
-                        docker run --name ${CONTAINER_NAME} ${IMAGE_NAME}
-                    '''
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        sh '''
+                            mkdir -p ${REPORTS_DIR}
+                            rm -f ${REPORTS_DIR}/results.xml
+                            docker rm -f ${CONTAINER_NAME} || true
+                            docker run --name ${CONTAINER_NAME} \
+                                -v "$(pwd)/${REPORTS_DIR}:/app/reports" \
+                                ${IMAGE_NAME}
+                        '''
+                    }
                 }
+            }
+        }
+
+        stage('Publish Test Results') {
+            steps {
+                dir('Selenium-project-docker') {
+                    junit allowEmptyResults: true,
+                          testResults: "${REPORTS_DIR}/results.xml"
+                }
+            }
+        }
+
+        stage('Email Notification') {
+            steps {
+                emailext(
+                    to: "${env.QA_EMAIL}",
+                    subject: "Selenium Docker Test Results [${currentBuild.currentResult}] - ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})",
+                    body: """Hello QA Team,
+
+The Dockerized Selenium test execution pipeline has completed.
+
+Job Name: ${env.JOB_NAME}
+Build Number: #${env.BUILD_NUMBER}
+Build Status: ${currentBuild.currentResult}
+Build URL: ${env.BUILD_URL}
+
+Please visit the build URL above to view the build details and JUnit test results.
+
+Regards,
+Jenkins CI/CD Pipeline"""
+                )
             }
         }
     }
@@ -38,31 +78,10 @@ pipeline {
         always {
             dir('Selenium-project-docker') {
                 sh '''
-                    //docker rm -f ${CONTAINER_NAME} || true
-                    //docker rmi ${IMAGE_NAME} || true
+                    docker rm -f ${CONTAINER_NAME} || true
+                    docker rmi ${IMAGE_NAME} || true
                 '''
             }
-
-            emailext(
-                to: 'imrantaurus2003@gmail.com',
-                subject: "Selenium Test Results: ${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                body: """
-Hello QA Team,
-
-The Selenium test execution has completed.
-
-Build Status: ${currentBuild.currentResult}
-Project: ${env.JOB_NAME}
-Build Number: ${env.BUILD_NUMBER}
-
-Please visit the following link to view the build details:
-
-${env.BUILD_URL}
-
-Regards,
-Jenkins CI/CD Pipeline
-"""
-            )
         }
     }
 }

@@ -1,0 +1,12 @@
+# Python virtual environment and caches
+selenium-env/
+*/selenium-env/
+__pycache__/
+*/__pycache__/
+*.py[cod]
+.pytest_cache/
+*/.pytest_cache/
+
+# Generated test reports (created at runtime by pytest / Jenkins)
+reports/
+*/reports/

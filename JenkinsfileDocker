@@ -1,10 +1,10 @@
-
 pipeline {
     agent any
 
     environment {
         IMAGE_NAME = "selenium-test"
         CONTAINER_NAME = "selenium-test-container"
+        REPORTS_DIR = "reports"
     }
 
     stages {
@@ -26,9 +26,25 @@ pipeline {
         stage('Run Selenium Tests') {
             steps {
                 dir('Selenium-project-docker') {
-                    sh '''
-                        docker run --name ${CONTAINER_NAME} ${IMAGE_NAME}
-                    '''
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        sh '''
+                            mkdir -p ${REPORTS_DIR}
+                            rm -f ${REPORTS_DIR}/results.xml
+                            docker rm -f ${CONTAINER_NAME} || true
+                            docker run --name ${CONTAINER_NAME} \
+                                -v "$(pwd)/${REPORTS_DIR}:/app/reports" \
+                                ${IMAGE_NAME}
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Publish Test Results') {
+            steps {
+                dir('Selenium-project-docker') {
+                    junit allowEmptyResults: true,
+                          testResults: "${REPORTS_DIR}/results.xml"
                 }
             }
         }

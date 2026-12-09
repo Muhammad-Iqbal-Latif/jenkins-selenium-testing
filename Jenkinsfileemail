@@ -1,6 +1,10 @@
-
 pipeline {
     agent any
+
+    environment {
+        // Update this to your QA team recipient email address(es), comma-separated
+        QA_EMAIL = 'iqballatif4444@gmail.com'
+    }
 
     stages {
         stage('Checkout') {
@@ -24,41 +28,45 @@ pipeline {
         stage('Run Selenium Tests') {
             steps {
                 dir('selenium-project') {
-                    sh '''
-                        . selenium-env/bin/activate
-                        mkdir -p reports
-                        pytest -v --junitxml=reports/results.xml test-suite/
-                    '''
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        sh '''
+                            . selenium-env/bin/activate
+                            mkdir -p reports
+                            rm -f reports/results.xml
+                            pytest -v --junitxml=reports/results.xml test-suite/
+                        '''
+                    }
                 }
             }
         }
-    }
 
-    post {
-        always {
-            dir('selenium-project') {
-                junit allowEmptyResults: true,
-                      testResults: 'reports/results.xml'
+        stage('Publish Test Results') {
+            steps {
+                dir('selenium-project') {
+                    junit allowEmptyResults: true,
+                          testResults: 'reports/results.xml'
+                }
+            }
+        }
 
+        stage('Email Notification') {
+            steps {
                 emailext(
-                    to: 'imrantaurus2003@gmail.com',
-                    subject: "Selenium Test Results: ${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                    body: """
-Hello QA Team,
+                    to: "${env.QA_EMAIL}",
+                    subject: "Selenium Test Results [${currentBuild.currentResult}] - ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})",
+                    body: """Hello QA Team,
 
-The Selenium test execution has completed.
+The Selenium test execution pipeline has completed.
 
+Job Name: ${env.JOB_NAME}
+Build Number: #${env.BUILD_NUMBER}
 Build Status: ${currentBuild.currentResult}
-Project: ${env.JOB_NAME}
-Build Number: ${env.BUILD_NUMBER}
+Build URL: ${env.BUILD_URL}
 
-Please visit the following link to view the build details and test results:
-
-${env.BUILD_URL}
+Please visit the build URL above to view the detailed console output and JUnit test results.
 
 Regards,
-Jenkins CI/CD Pipeline
-"""
+Jenkins CI/CD Pipeline"""
                 )
             }
         }
