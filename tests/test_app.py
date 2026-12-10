@@ -129,6 +129,5 @@ def test_toggle_and_delete_task(driver):
     )
     assert "Undo" in toggle_btn.text
 
-
     completed_row.find_element(By.CSS_SELECTOR, 'button[data-action="delete"]').click()
     wait.until(EC.invisibility_of_element_located((By.CSS_SELECTOR, selector)))
