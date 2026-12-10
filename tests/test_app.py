@@ -67,7 +67,7 @@ def test_homepage_loads_and_database_connected(driver):
     driver.get(APP_URL)
     wait = WebDriverWait(driver, 15)
 
-    assert "DevOps Task Manager" in driver.title
+    assert "Intentional Failure Verification" in driver.title
     heading = wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     assert heading.text.strip() == "DevOps Task Manager"
 
