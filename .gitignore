@@ -1,12 +1,28 @@
-# Python virtual environment and caches
-selenium-env/
-*/selenium-env/
+# Python / Build
 __pycache__/
-*/__pycache__/
 *.py[cod]
-.pytest_cache/
-*/.pytest_cache/
+*$py.class
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.whl
 
-# Generated test reports (created at runtime by pytest / Jenkins)
+# Test & Lint Reports
 reports/
-*/reports/
+.pytest_cache/
+
+# Secrets / Keys (never commit!)
+*.pem
+*.key
+
+# Screenshots & assignment PDF (kept locally for report/presentation)
+ss/
+*.pdf
+
+# Env / IDE
+.env
+.vscode/
+.idea/
+.DS_Store

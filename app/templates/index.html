@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Task Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <div>
+                <h1>DevOps Task Manager</h1>
+                <p class="subtitle">CSC336 CI/CD Containerized Flask &amp; PostgreSQL App</p>
+            </div>
+            <div id="db-status" class="badge badge-connected">
+                Database: Connected ({{ db_host }})
+            </div>
+        </header>
+
+        <section class="stats-grid" aria-label="Task summary">
+            <div class="stat-card">
+                <span class="stat-label">Total Tasks</span>
+                <span id="stat-total" class="stat-value">{{ total_count }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Pending</span>
+                <span id="stat-pending" class="stat-value">{{ pending_count }}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Completed</span>
+                <span id="stat-completed" class="stat-value">{{ completed_count }}</span>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Add New Task</h2>
+            <form action="{{ url_for('add_task') }}" method="POST" class="task-form">
+                <input
+                    type="text"
+                    id="task-title-input"
+                    name="title"
+                    placeholder="Enter a task (e.g., Verify Docker network)..."
+                    maxlength="255"
+                    required
+                >
+                <select id="task-priority-select" name="priority" aria-label="Priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                </select>
+                <button type="submit" id="add-task-btn" class="btn-primary">Add Task</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Tasks</h2>
+            {% if tasks %}
+            <ul id="task-list" class="task-list">
+                {% for task in tasks %}
+                <li class="task-item {% if task.completed %}is-completed{% endif %}" data-task-title="{{ task.title }}">
+                    <div class="task-info">
+                        <span class="priority-pill priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+                        <span class="task-title {% if task.completed %}completed{% endif %}">{{ task.title }}</span>
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="POST">
+                            <button type="submit" class="btn-secondary" data-action="toggle">
+                                {% if task.completed %}Undo{% else %}Complete{% endif %}
+                            </button>
+                        </form>
+                        <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST">
+                            <button type="submit" class="btn-danger" data-action="delete">Delete</button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p id="empty-state" class="empty-state">No tasks yet. Add your first task above to store it in PostgreSQL.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
