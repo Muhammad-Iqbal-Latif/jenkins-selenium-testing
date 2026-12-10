@@ -177,7 +177,7 @@ pipeline {
                     echo "Verifying application accessibility and database communication on port ${APP_PORT}..."
                     healthy=0
                     for i in $(seq 1 20); do
-                        if curl -fsS http://localhost:${APP_PORT}/health | grep -Eq '"database":[[:space:]]*"connected"'; then
+                        if curl -fsS http://127.0.0.1:${APP_PORT}/health | grep -Eq '"database":[[:space:]]*"connected"'; then
                             healthy=1
                             break
                         fi
@@ -191,9 +191,9 @@ pipeline {
                     fi
 
                     echo "Health endpoint response:"
-                    curl -fsS http://localhost:${APP_PORT}/health
+                    curl -fsS http://127.0.0.1:${APP_PORT}/health
                     echo ""
-                    curl -fsS -o /dev/null -w "Homepage HTTP status: %{http_code}\n" http://localhost:${APP_PORT}/
+                    curl -fsS -o /dev/null -w "Homepage HTTP status: %{http_code}\n" http://127.0.0.1:${APP_PORT}/
                     docker ps --filter "network=${DOCKER_NETWORK}"
                 '''
             }
